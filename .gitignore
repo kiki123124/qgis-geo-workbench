@@ -7,3 +7,5 @@ geo_20*/
 *.gpkg-shm
 *.gpkg-wal
 .DS_Store
+
+coverage_20*/

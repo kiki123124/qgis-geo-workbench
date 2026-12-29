@@ -4,6 +4,14 @@ A lightweight **QGIS + Python** plugin for vector geometry quality assurance, ba
 
 ![Geo Workbench plugin dialog, with synthetic demo points and a local UTM CRS](docs/dialog.png)
 
+## Research-oriented example: coverage sensitivity
+
+The new coverage study mode addresses two practical GIS pitfalls: counting overlapping buffer area more than once, and assuming projected metre units imply equally accurate ground distances. It runs a reproducible comparison across two user-selected projected CRSs and multiple buffer radii, measuring every polygon on the WGS84 ellipsoid and exporting each dissolved footprint and a comparison CSV.
+
+See the [mini study and methods](studies/coverage_method.md), [measured results](studies/coverage_results.csv), and the experiment below. Both synthetic sites use an identical three-point arrangement, and the 12 conditions isolate the effect of projection, overlap, and radius. The data is fictional; the results are calculated, not invented field observations.
+
+![Coverage sensitivity experiment](studies/coverage_sensitivity.png)
+
 ## What it does
 
 - Select one or more vector layers already open in QGIS.
@@ -55,7 +63,9 @@ Run the integration tests with a Python interpreter that can import the installe
 QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/test_integration.py
 ```
 
-**Validation (initial release):** eight integration tests passed on QGIS 3.40.6, including real native reprojection/buffering, GeoPackage round-trip, approximate planar buffer area, attribute preservation, invalid inputs, output isolation, per-feature geometry auditing, optional invalid-polygon repair, unduplicated buffer coverage, failure handling, and creation of the plugin dialog. The GUI was exercised offscreen; additional interactive checks on other operating systems are welcome.
+**Validation (v0.3.0):** ten integration tests passed on QGIS 3.40.6, including real native reprojection/buffering, GeoPackage round-trip, approximate planar buffer area, attribute preservation, invalid inputs, output isolation, per-feature geometry auditing, optional invalid-polygon repair, unduplicated buffer coverage, failure handling, coverage sensitivity, and creation of both plugin dialogs. The GUI was exercised offscreen; additional interactive checks on other operating systems are welcome.
+
+在插件菜单中选择 **Coverage sensitivity study** 进行覆盖范围敏感性分析。
 
 ## 中文说明
 

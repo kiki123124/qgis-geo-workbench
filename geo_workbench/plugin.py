@@ -4,14 +4,15 @@ from pathlib import Path
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
-    QAction, QCheckBox, QDialog, QDoubleSpinBox, QFileDialog,
+    QAction, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog,
     QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMessageBox, QProgressBar, QPushButton, QVBoxLayout,
 )
-from qgis.core import QgsCoordinateReferenceSystem, QgsProject, QgsVectorLayer
+from qgis.core import Qgis, QgsCoordinateReferenceSystem, QgsProject, QgsVectorLayer, QgsWkbTypes
 from qgis.gui import QgsProjectionSelectionWidget
 
 from .core import run_batch
+from .sensitivity import coverage_study, parse_radii
 
 
 class WorkbenchDialog(QDialog):
@@ -164,10 +165,88 @@ class WorkbenchDialog(QDialog):
             self.run_button.setEnabled(True)
 
 
+class SensitivityDialog(QDialog):
+    """A separate study form, leaving the ordinary batch dialog unchanged."""
+    def __init__(self, iface):
+        super().__init__(iface.mainWindow())
+        self.setWindowTitle("Geo Workbench | Coverage sensitivity")
+        self.resize(600, 330)
+        layout = QVBoxLayout(self)
+        intro = QLabel("<b>Compare coverage methods</b><br>"
+                       "Vary buffer distance and projection; measure all output areas on WGS84.")
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        form = QFormLayout()
+        self.points = QComboBox()
+        for layer in QgsProject.instance().mapLayers().values():
+            if (isinstance(layer, QgsVectorLayer) and layer.isValid()
+                    and layer.geometryType() == Qgis.GeometryType.Point
+                    and not QgsWkbTypes.isMultiType(layer.wkbType())):
+                self.points.addItem(layer.name(), layer.id())
+        form.addRow("Point layer", self.points)
+        self.baseline = QgsProjectionSelectionWidget()
+        self.baseline.setCrs(QgsProject.instance().crs())
+        form.addRow("Baseline local CRS", self.baseline)
+        self.alternative = QgsProjectionSelectionWidget()
+        self.alternative.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
+        form.addRow("Comparison CRS", self.alternative)
+        self.radii = QLineEdit("100, 250, 500")
+        form.addRow("Buffer distances (m)", self.radii)
+        self.folder = QLineEdit()
+        browse = QPushButton("Browse…")
+        browse.clicked.connect(self._browse)
+        row = QHBoxLayout()
+        row.addWidget(self.folder, 1)
+        row.addWidget(browse)
+        form.addRow("Output folder", row)
+        layout.addLayout(form)
+        hint = QLabel("Use a suitable local projected baseline CRS; comparison CRS is a "
+                      "sensitivity test, not a recommended analysis CRS. This is Euclidean "
+                      "buffer coverage, not actual travel accessibility.")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        self.status = QLabel("Ready")
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        close = QPushButton("Close")
+        close.clicked.connect(self.reject)
+        self.run_button = QPushButton("Run study")
+        self.run_button.clicked.connect(self._run)
+        buttons.addWidget(close)
+        buttons.addWidget(self.run_button)
+        layout.addLayout(buttons)
+
+    def _browse(self):
+        selected = QFileDialog.getExistingDirectory(self, "Select output folder", self.folder.text())
+        if selected:
+            self.folder.setText(selected)
+
+    def _run(self):
+        self.run_button.setEnabled(False)
+        try:
+            if not self.folder.text().strip():
+                raise ValueError("Choose an output folder.")
+            report, records = coverage_study(
+                QgsProject.instance().mapLayer(self.points.currentData()),
+                self.baseline.crs(), self.alternative.crs(), parse_radii(self.radii.text()),
+                self.folder.text().strip(),
+            )
+            self.status.setText(f"{len(records)} conditions tested. Report: {report}")
+            QMessageBox.information(self, "Coverage sensitivity", self.status.text())
+        except Exception as exc:
+            self.status.setText(str(exc))
+            QMessageBox.warning(self, "Coverage sensitivity", str(exc))
+        finally:
+            self.run_button.setEnabled(True)
+
+
 class GeoWorkbenchPlugin:
     def __init__(self, iface):
         self.iface = iface
         self.action = None
+        self.study_action = None
         self.menu = "&Geo Workbench"
 
     def initGui(self):
@@ -178,6 +257,9 @@ class GeoWorkbenchPlugin:
         self.action.triggered.connect(self.run)
         self.iface.addPluginToMenu(self.menu, self.action)
         self.iface.addToolBarIcon(self.action)
+        self.study_action = QAction("Coverage sensitivity study", self.iface.mainWindow())
+        self.study_action.triggered.connect(self.run_study)
+        self.iface.addPluginToMenu(self.menu, self.study_action)
 
     def unload(self):
         if self.action is not None:
@@ -185,6 +267,13 @@ class GeoWorkbenchPlugin:
             self.iface.removeToolBarIcon(self.action)
             self.action.deleteLater()
             self.action = None
+        if self.study_action is not None:
+            self.iface.removePluginMenu(self.menu, self.study_action)
+            self.study_action.deleteLater()
+            self.study_action = None
 
     def run(self):
         WorkbenchDialog(self.iface).exec_()
+
+    def run_study(self):
+        SensitivityDialog(self.iface).exec_()

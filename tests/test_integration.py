@@ -128,6 +128,43 @@ class GeoWorkbenchTests(unittest.TestCase):
         self.assertEqual(run.layers[0].input_missing_geometry, 1)
         self.assertEqual(run.layers[1].status, "ok")
 
+    def test_coverage_sensitivity(self):
+        from geo_workbench.sensitivity import coverage_study
+        report, results = coverage_study(
+            self.layer, self.target, QgsCoordinateReferenceSystem("EPSG:3857"),
+            [100, 250], self.tmp.name)
+        self.assertEqual(len(results), 4)
+        baseline, alternative = results[:2], results[2:]
+        self.assertGreater(baseline[1].unique_ellipsoid_area_m2,
+                           baseline[0].unique_ellipsoid_area_m2)
+        self.assertGreater(baseline[1].overlap_share_pct, baseline[0].overlap_share_pct)
+        self.assertTrue(all(x.change_vs_baseline_pct < -10 for x in alternative))
+        self.assertEqual(baseline[0].change_vs_baseline_pct, 0)
+        with report.open(encoding="utf-8-sig") as handle:
+            self.assertEqual(len(list(csv.DictReader(handle))), 4)
+        for record in results:
+            layer = QgsVectorLayer(str(report.parent / record.footprint_file), "footprint", "ogr")
+            self.assertTrue(layer.isValid())
+            self.assertTrue(0 < record.unique_ellipsoid_area_m2 <= record.summed_ellipsoid_area_m2 * 1.000001)
+
+    def test_sensitivity_options_and_dialog(self):
+        from geo_workbench.sensitivity import parse_radii, coverage_study
+        from geo_workbench.plugin import SensitivityDialog
+        self.assertEqual(parse_radii("500,100,250,100"), [100, 250, 500])
+        for invalid in ["", "0", "-100", "nan", "200000"]:
+            with self.assertRaises(ValueError):
+                parse_radii(invalid)
+        with self.assertRaises(ValueError):
+            coverage_study(self.layer, self.target, self.target, [100], self.tmp.name)
+        class Interface:
+            def mainWindow(self):
+                return None
+        QgsProject.instance().addMapLayer(self.layer)
+        dialog = SensitivityDialog(Interface())
+        self.assertEqual(dialog.points.count(), 1)
+        self.assertEqual(dialog.alternative.crs().authid(), "EPSG:3857")
+        dialog.close()
+
     def test_failed_layer_does_not_stop_other_layers(self):
         invalid_crs = QgsVectorLayer("Point", "Invalid CRS", "memory")
         invalid_crs.setCrs(QgsCoordinateReferenceSystem())
