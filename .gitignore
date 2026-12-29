@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+geo_20*/
+*.gpkg
+*.gpkg-shm
+*.gpkg-wal
+.DS_Store

@@ -1,0 +1,9 @@
+{
+  "type": "FeatureCollection",
+  "name": "sample_points",
+  "features": [
+    {"type":"Feature","properties":{"point_id":"DEMO-01","category":"sample"},"geometry":{"type":"Point","coordinates":[-0.3370,39.4810]}},
+    {"type":"Feature","properties":{"point_id":"DEMO-02","category":"sample"},"geometry":{"type":"Point","coordinates":[-0.3352,39.4816]}},
+    {"type":"Feature","properties":{"point_id":"DEMO-03","category":"sample"},"geometry":{"type":"Point","coordinates":[-0.3335,39.4805]}}
+  ]
+}

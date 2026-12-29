@@ -1,0 +1,15 @@
+[general]
+name=Geo Workbench
+description=Batch vector QA, reprojection, metric buffers and dissolved coverage.
+about=Audit geometry, optionally repair invalid geometry, reproject vector layers, calculate buffers and dissolved planar coverage, and export GeoPackages plus detailed CSV reports.
+version=0.2.0
+qgisMinimumVersion=3.40
+author=kiki123124
+email=
+homepage=https://github.com/kiki123124/qgis-geo-workbench
+repository=https://github.com/kiki123124/qgis-geo-workbench
+tracker=https://github.com/kiki123124/qgis-geo-workbench/issues
+category=Vector
+tags=vector,projection,buffer,geopackage,batch
+experimental=True
+deprecated=False
