@@ -1,8 +1,8 @@
 """QGIS desktop integration and a compact batch processing dialog."""
 from pathlib import Path
 
-from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtCore import Qt, QUrl
+from qgis.PyQt.QtGui import QIcon, QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QAction, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog,
     QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
@@ -209,6 +209,11 @@ class SensitivityDialog(QDialog):
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         buttons = QHBoxLayout()
+        self.report_path = None
+        self.report_button = QPushButton("Open HTML report")
+        self.report_button.setEnabled(False)
+        self.report_button.clicked.connect(self._open_report)
+        buttons.addWidget(self.report_button)
         buttons.addStretch()
         close = QPushButton("Close")
         close.clicked.connect(self.reject)
@@ -223,8 +228,15 @@ class SensitivityDialog(QDialog):
         if selected:
             self.folder.setText(selected)
 
+    def _open_report(self):
+        if self.report_path is not None:
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.report_path))):
+                QMessageBox.warning(self, "Coverage sensitivity", f"Open manually: {self.report_path}")
+
     def _run(self):
         self.run_button.setEnabled(False)
+        self.report_button.setEnabled(False)
+        self.report_path = None
         try:
             if not self.folder.text().strip():
                 raise ValueError("Choose an output folder.")
@@ -233,7 +245,9 @@ class SensitivityDialog(QDialog):
                 self.baseline.crs(), self.alternative.crs(), parse_radii(self.radii.text()),
                 self.folder.text().strip(),
             )
-            self.status.setText(f"{len(records)} conditions tested. Report: {report}")
+            self.report_path = report.parent / "coverage_report.html"
+            self.report_button.setEnabled(self.report_path.is_file())
+            self.status.setText(f"{len(records)} conditions tested. CSV: {report}\nOpen HTML report to compare results.")
             QMessageBox.information(self, "Coverage sensitivity", self.status.text())
         except Exception as exc:
             self.status.setText(str(exc))

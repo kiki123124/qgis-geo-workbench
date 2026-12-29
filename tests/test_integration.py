@@ -142,7 +142,12 @@ class GeoWorkbenchTests(unittest.TestCase):
         self.assertEqual(baseline[0].change_vs_baseline_pct, 0)
         with report.open(encoding="utf-8-sig") as handle:
             self.assertEqual(len(list(csv.DictReader(handle))), 4)
+        html = (report.parent / "coverage_report.html").read_text(encoding="utf-8")
+        self.assertIn("Coverage sensitivity report", html)
+        self.assertIn("Overlap share", html)
+        self.assertIn("sensitivity.csv", html)
         for record in results:
+            self.assertIn(record.footprint_file, html)
             layer = QgsVectorLayer(str(report.parent / record.footprint_file), "footprint", "ogr")
             self.assertTrue(layer.isValid())
             self.assertTrue(0 < record.unique_ellipsoid_area_m2 <= record.summed_ellipsoid_area_m2 * 1.000001)
@@ -163,7 +168,23 @@ class GeoWorkbenchTests(unittest.TestCase):
         dialog = SensitivityDialog(Interface())
         self.assertEqual(dialog.points.count(), 1)
         self.assertEqual(dialog.alternative.crs().authid(), "EPSG:3857")
+        self.assertFalse(dialog.report_button.isEnabled())
         dialog.close()
+
+    def test_html_report_escapes_input_and_compares_areas(self):
+        from geo_workbench.report import write_coverage_report
+        from geo_workbench.sensitivity import CoverageMetric
+        records = [
+            CoverageMetric("baseline", "EPSG:32630", 100, 3, 300, 250, 16.67, 0, "base.gpkg"),
+            CoverageMetric("alternative", "EPSG:3857", 100, 3, 200, 150, 25, -40, "alt.gpkg"),
+        ]
+        path = write_coverage_report(Path(self.tmp.name) / "report.html", records, "<script>alert(1)</script>")
+        html = path.read_text(encoding="utf-8")
+        self.assertNotIn("<script>", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertIn("-40.00%", html)
+        self.assertIn("base.gpkg", html)
+        self.assertIn("alt.gpkg", html)
 
     def test_failed_layer_does_not_stop_other_layers(self):
         invalid_crs = QgsVectorLayer("Point", "Invalid CRS", "memory")

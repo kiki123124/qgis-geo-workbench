@@ -6,7 +6,7 @@ A lightweight **QGIS + Python** plugin for vector geometry quality assurance, ba
 
 ## Research-oriented example: coverage sensitivity
 
-The new coverage study mode addresses two practical GIS pitfalls: counting overlapping buffer area more than once, and assuming projected metre units imply equally accurate ground distances. It runs a reproducible comparison across two user-selected projected CRSs and multiple buffer radii, measuring every polygon on the WGS84 ellipsoid and exporting each dissolved footprint and a comparison CSV.
+The new coverage study mode addresses two practical GIS pitfalls: counting overlapping buffer area more than once, and assuming projected metre units imply equally accurate ground distances. It runs a reproducible comparison across two user-selected projected CRSs and multiple buffer radii, measuring every polygon on the WGS84 ellipsoid and exporting each dissolved footprint and a comparison CSV. The accompanying offline HTML report presents rounded metrics, projection differences, overlap and direct links to each exported footprint. Open it directly from the plugin with **Open HTML report**.
 
 See the [mini study and methods](studies/coverage_method.md), [measured results](studies/coverage_results.csv), and the experiment below. Both synthetic sites use an identical three-point arrangement, and the 12 conditions isolate the effect of projection, overlap, and radius. The data is fictional; the results are calculated, not invented field observations.
 
@@ -63,9 +63,9 @@ Run the integration tests with a Python interpreter that can import the installe
 QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/test_integration.py
 ```
 
-**Validation (v0.3.0):** ten integration tests passed on QGIS 3.40.6, including real native reprojection/buffering, GeoPackage round-trip, approximate planar buffer area, attribute preservation, invalid inputs, output isolation, per-feature geometry auditing, optional invalid-polygon repair, unduplicated buffer coverage, failure handling, coverage sensitivity, and creation of both plugin dialogs. The GUI was exercised offscreen; additional interactive checks on other operating systems are welcome.
+**Validation (v0.4.0):** eleven integration tests passed on QGIS 3.40.6, including real native reprojection/buffering, GeoPackage round-trip, approximate planar buffer area, attribute preservation, invalid inputs, output isolation, per-feature geometry auditing, optional invalid-polygon repair, unduplicated buffer coverage, failure handling, coverage sensitivity, creation of both plugin dialogs, and HTML report output and escaping. The GUI was exercised offscreen; additional interactive checks on other operating systems are welcome.
 
-在插件菜单中选择 **Coverage sensitivity study** 进行覆盖范围敏感性分析。
+在插件菜单中选择 **Coverage sensitivity study** 进行覆盖范围敏感性分析，完成后点击 **Open HTML report** 即可打开离线对比报告，查看净覆盖面积、重叠比例及相对基准投影的面积差异，并获取对应图层。
 
 ## 中文说明
 

@@ -1,8 +1,8 @@
 [general]
 name=Geo Workbench
 description=Vector QA and reproducible buffer coverage sensitivity across project CRSs.
-about=Audit geometry, optionally repair invalid geometry, reproject vector layers, calculate buffers and dissolved planar coverage, and export GeoPackages plus detailed CSV reports.
-version=0.3.0
+about=Audit geometry, optionally repair invalid geometry, reproject vector layers, calculate buffers and dissolved planar coverage, and export GeoPackages plus detailed CSV and offline HTML comparison reports.
+version=0.4.0
 qgisMinimumVersion=3.40
 author=kiki123124
 email=

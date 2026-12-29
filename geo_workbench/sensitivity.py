@@ -16,6 +16,7 @@ from qgis.core import (
     QgsProject, QgsVectorLayer, QgsWkbTypes,
 )
 from .core import _geometry_issues, _write_gpkg
+from .report import write_coverage_report
 
 
 @dataclass(frozen=True)
@@ -125,4 +126,5 @@ def coverage_study(points, baseline_crs, alternative_crs, radii, output_dir):
         writer = csv.DictWriter(handle, fieldnames=tuple(CoverageMetric.__dataclass_fields__))
         writer.writeheader()
         writer.writerows(asdict(record) for record in records)
+    write_coverage_report(folder / "coverage_report.html", records, points.name())
     return report, tuple(records)
